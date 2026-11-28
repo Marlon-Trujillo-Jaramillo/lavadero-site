@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lavadero — tu lavadero, bajo control</title>
+<meta name="description" content="El panel que mantiene tu lavadero de autos bajo control: agenda, equipo, inventario y utilidad real, en tiempo real desde cualquier navegador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  /* ── Tokens ─────────────────────────────────────────────── */
+  :root{
+    --paper:#F5F6F1;        /* ground, reading column */
+    --petrol:#0A2A33;       /* deep petrol field (fixed stage) */
+    --petrol-2:#0E3742;     /* panel surface on petrol */
+    --petrol-line:#1C4A56;
+    --ocean:#0C6E82;        /* brand */
+    --aqua:#17B6C6;         /* accent water */
+    --ink:#122530;          /* ink on paper */
+    --ink-soft:#4A5B63;     /* secondary ink */
+    --amber:#C77F27;        /* money / positive */
+    --on-petrol:#EAF4F0;    /* light ink on petrol */
+    --on-petrol-soft:#9FC2C4;
+    --radius:10px;
+    --step-small:clamp(0.8125rem,0.79rem + 0.1vw,0.875rem);
+    --step-body:clamp(1.0625rem,1rem + 0.3vw,1.1875rem);
+    --step-lead:clamp(1.25rem,1.1rem + 0.7vw,1.6rem);
+    --step-head:clamp(1.9rem,1.3rem + 2.6vw,3.1rem);
+    --font:'EB Garamond',Georgia,'Times New Roman',serif;
+    --ui-font:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --gutter:max(20px,env(safe-area-inset-left));
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);
+    font-size:var(--step-body);line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  h1,h2,h3{font-weight:400;line-height:1.05;letter-spacing:-0.015em;margin:0}
+  p{margin:0}
+  img{max-width:100%}
+  ::selection{background:var(--aqua);color:var(--petrol)}
+  :focus-visible{outline:2px solid var(--aqua);outline-offset:3px;border-radius:4px}
+
+  /* ── Shell: left fixed stage + right scrolling column ───── */
+  .shell{display:grid;grid-template-columns:47% 53%}
+  .stage{position:sticky;top:0;height:100svh;background:var(--petrol);overflow:hidden;
+    display:flex;align-items:flex-start;justify-content:center}
+  .column{min-width:0}
+
+  /* top-right nav over the scrolling column */
+  .nav{position:absolute;top:0;right:0;left:47%;display:flex;gap:28px;align-items:center;
+    justify-content:flex-end;padding:28px var(--gutter);z-index:40;font-family:var(--ui-font);
+    font-size:15px}
+  .nav a{text-decoration:none;color:var(--ink-soft)}
+  .nav a:hover{color:var(--ink)}
+  .nav .go{color:var(--petrol);background:var(--aqua);padding:9px 16px;border-radius:999px;font-weight:600}
+  .nav .go:hover{background:var(--ocean);color:#fff}
+
+  /* ── The fixed stage content: crossfading product panels ── */
+  .panels{position:relative;width:min(84%,430px);aspect-ratio:9/15;max-height:56svh;margin-top:8vh}
+  .panel{position:absolute;inset:0;opacity:0;transform:translateY(14px) scale(.985);
+    transition:opacity .55s ease,transform .55s ease;will-change:opacity,transform;
+    background:var(--petrol-2);border-radius:var(--radius);border:1px solid var(--petrol-line); /* taste-skill-ignore: UI real */
+    box-shadow:0 30px 60px -30px rgba(0,0,0,.55); /* taste-skill-ignore: panel flotante */ padding:20px;overflow:hidden;
+    font-family:var(--ui-font);color:var(--on-petrol)}
+  .panel.on{opacity:1;transform:none}
+  .panel .pTop{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .panel .pTitle{font-size:15px;font-weight:600}
+  .panel .pChip{font-size:12px;color:var(--petrol);background:var(--aqua);padding:3px 9px;border-radius:999px;font-weight:600}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .kpi{background:rgba(255,255,255,.04);border:1px solid var(--petrol-line);border-radius:8px;padding:12px} /* taste-skill-ignore: UI real */
+  .kpi b{display:block;font-size:22px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .kpi span{font-size:12px;color:var(--on-petrol-soft)}
+  .kpi.good b{color:#3FD6A4}
+  .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--petrol-line);font-size:13.5px} /* taste-skill-ignore: filas de UI real */
+  .row:first-of-type{border-top:0}
+  .dot{width:8px;height:8px;border-radius:999px;background:var(--aqua);flex:0 0 auto}
+  .dot.amber{background:var(--amber)} .dot.soft{background:var(--on-petrol-soft)}
+  .row .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .v{color:var(--on-petrol-soft);font-variant-numeric:tabular-nums}
+  /* mini bar chart */
+  .bars{display:flex;align-items:flex-end;gap:7px;height:96px;margin-top:6px}
+  .bars i{flex:1;background:rgba(23,182,198,.28);border-radius:4px 4px 0 0;min-height:4px}
+  .bars i.hi{background:var(--aqua)}
+  .barsx{display:flex;gap:7px;margin-top:6px;font-size:10.5px;color:var(--on-petrol-soft)}
+  .barsx span{flex:1;text-align:center}
+  /* stock meter */
+  .meter{height:7px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px}
+  .meter i{display:block;height:100%;background:var(--aqua)}
+  .meter i.low{background:var(--amber)}
+
+  /* ── Reading column ─────────────────────────────────────── */
+  .wrap{max-width:46ch;padding:0 clamp(28px,5vw,72px)}
+  .heroText{min-height:100svh;display:flex;flex-direction:column;justify-content:center;
+    padding-top:96px;padding-bottom:40px}
+  .heroText .lead{font-size:var(--step-lead);color:var(--ink);max-width:24ch}
+  .heroText .lead em{font-style:italic;color:var(--ocean)}
+  .heroText .sub{margin-top:20px;color:var(--ink);max-width:30ch}
+  .cta-row{margin-top:30px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-family:var(--ui-font)}
+  .btn{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-weight:600;
+    font-size:15px;padding:13px 22px;border-radius:999px;background:var(--ocean);color:#fff;
+    transition:transform .15s ease,background .2s ease}
+  .btn:hover{background:var(--petrol);transform:translateY(-1px)}
+  .btn.ghost{background:#E7ECE4;color:var(--ink)}
+  .btn.ghost:hover{background:var(--ink);color:var(--paper)}
+  .note{font-family:var(--ui-font);font-size:var(--step-small);color:var(--ink-soft);margin-top:14px}
+
+  /* giant wordmark across the stage bottom */
+  .mark{position:absolute;left:0;bottom:34px;z-index:30;pointer-events:none;
+    font-size:clamp(84px,13vw,220px);line-height:.8;letter-spacing:-0.045em;color:var(--on-petrol);
+    padding-left:4%;white-space:nowrap;transform-origin:left bottom}
+  .mark em{font-style:italic}
+
+  /* feature modules */
+  .feature{padding:clamp(80px,12vh,150px) 0 0}
+  .feature h2{font-size:clamp(1.55rem,1.2rem + 1.1vw,2.1rem);max-width:18ch}
+  .feature .fnum{font-family:var(--ui-font);font-size:var(--step-small);color:var(--ocean);
+    letter-spacing:.02em;margin-bottom:12px}
+  .feature p{margin-top:16px;color:var(--ink);max-width:40ch}
+  .feature .hl{color:var(--ink)}
+  .amount{color:#9A5D16;font-variant-numeric:tabular-nums}
+
+  .section-head{padding:clamp(90px,14vh,170px) 0 0}
+  .section-head .fnum{font-family:var(--ui-font);font-size:var(--step-small);color:var(--ocean);margin-bottom:12px}
+  .section-head h2{font-size:clamp(1.55rem,1.2rem + 1.1vw,2.1rem);max-width:18ch}
+
+  /* how it works — a performed sequence */
+  .steps{margin-top:40px;display:flex;flex-direction:column;gap:30px}
+  .step{padding:0}
+  
+  .step h3{font-size:clamp(1.4rem,1.1rem + .9vw,1.9rem)}
+  .step p{margin-top:8px;color:var(--ink);max-width:36ch}
+
+  /* reveal animation */
+  .rise{opacity:0;transform:translateY(26px)}
+  .rise.in{opacity:1;transform:none;transition:opacity .7s ease,transform .7s ease}
+
+  /* closing CTA band — breaks the split, full width */
+  .close{grid-column:1 / -1;background:var(--petrol);color:var(--on-petrol);
+    padding:clamp(90px,16vh,180px) var(--gutter);text-align:left}
+  .close .inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(40px,6vw,90px);align-items:center}
+  .closePanel{position:static;width:100%;max-width:420px;aspect-ratio:auto;justify-self:end;background:var(--petrol-2)}
+  @media (max-width:900px){ .close .inner{grid-template-columns:1fr} .closePanel{justify-self:stretch;max-width:none;margin-top:8px} }
+  .close h2{font-size:clamp(2.4rem,1.4rem + 4vw,5rem);max-width:14ch;color:#fff}
+  .close p{margin-top:22px;color:var(--on-petrol-soft);max-width:42ch;font-size:var(--step-lead)}
+  .close .cta-row{margin-top:34px}
+  .close .btn{background:var(--aqua);color:var(--petrol)}
+  .close .btn:hover{background:#fff;color:var(--petrol)}
+  .close .creds{margin-top:26px;font-family:var(--ui-font);font-size:var(--step-small);color:var(--on-petrol-soft)}
+  .close .creds code{background:rgba(255,255,255,.08);padding:2px 7px;border-radius:6px;color:var(--on-petrol)}
+
+  footer{grid-column:1 / -1;background:var(--petrol);color:var(--on-petrol-soft);
+    padding:10px var(--gutter) 70px}
+  footer .fmark{font-size:clamp(80px,17vw,260px);line-height:.82;letter-spacing:-.05em;
+    color:#4A8699;margin:0 auto;max-width:1100px}
+  footer .fbar{max-width:1100px;margin:22px auto 0;display:flex;flex-wrap:wrap;gap:18px;
+    justify-content:space-between;font-family:var(--ui-font);font-size:var(--step-small)}
+  footer a{color:var(--on-petrol-soft);text-decoration:none}
+  footer a:hover{color:var(--on-petrol)}
+
+  /* ── Phone ──────────────────────────────────────────────── */
+  @media (max-width:900px){
+    .shell{display:block}
+    .nav{position:sticky;left:auto;right:auto;top:0;width:100%;background:var(--paper);padding:14px var(--gutter)}
+    .nav .links{display:none}
+    .stage{height:52svh;position:relative}
+    .panels{width:calc(100% - 40px);max-width:420px;max-height:34svh;margin-top:2vh}
+    .mark{font-size:23.5vw;bottom:10px;padding-left:16px}
+    .wrap{max-width:none;padding:0 var(--gutter)}
+    .heroText{min-height:auto;padding-top:34px;padding-bottom:30px;background:var(--paper);position:relative;z-index:2}
+    .feature h2,.section-head h2,.close h2{max-width:none}
+    .heroText .lead,.heroText .sub,.feature p,.step p,.close p{max-width:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .rise{opacity:1;transform:none;transition:none}
+    .panel{transition:none}
+    .panel:not(.on){display:none}
+    .btn:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Principal">
+  <span class="links" style="display:contents">
+    <a href="#resuelve">Qué resuelve</a>
+    <a href="#como">Cómo funciona</a>
+  </span>
+  <a class="go" href="https://marlon-trujillo-jaramillo.github.io/lavadero-demo/" target="_blank" rel="noopener">Abrir el panel</a>
+</nav>
+
+<div class="shell">
+
+  <!-- Fixed stage: the product panel, crossfading to match each section -->
+  <div class="stage" aria-hidden="false">
+    <div class="panels" id="panels" role="img" aria-label="Panel de Lavadero: resumen del día, agenda, utilidad, inventario, clientes y promociones.">
+
+      <!-- 0 · resumen -->
+      <article data-ui class="panel on" data-panel="0">
+        <div class="pTop"><span class="pTitle">Hoy · Autolavado El Sol</span><span class="pChip">en vivo</span></div>
+        <div class="kpis">
+          <div class="kpi"><b>$290.000</b><span>Ingresos de hoy</span></div>
+          <div class="kpi"><b>8</b><span>Lavados</span></div>
+          <div class="kpi good"><b>+15%</b><span>vs. ayer</span></div>
+          <div class="kpi"><b>$36.250</b><span>Ticket promedio</span></div>
+        </div>
+        <div class="row"><span class="dot"></span><span class="t">Lavado Completo · Mazda rojo</span><span class="v">10:00</span></div>
+        <div class="row"><span class="dot"></span><span class="t">Premium + Encerado · Toyota</span><span class="v">11:30</span></div>
+        <div class="row"><span class="dot amber"></span><span class="t">Lavado Básico · moto</span><span class="v">13:00</span></div>
+        <div class="row"><span class="dot soft"></span><span class="t">Express · Chevrolet negro</span><span class="v">15:00</span></div>
+      </article>
+
+      <!-- 1 · agenda -->
+      <article data-ui class="panel" data-panel="1">
+        <div class="pTop"><span class="pTitle">Agenda del día</span><span class="pChip">2 sucursales</span></div>
+        <div class="row"><span class="dot"></span><span class="t">Principal · Laura Pérez</span><span class="v">8:00 · Básico</span></div>
+        <div class="row"><span class="dot"></span><span class="t">Principal · Juan Martínez</span><span class="v">10:00 · Completo</span></div>
+        <div class="row"><span class="dot amber"></span><span class="t">Norte · Sofía Ramírez</span><span class="v">11:00 · Premium</span></div>
+        <div class="row"><span class="dot"></span><span class="t">Norte · Andrés Gómez</span><span class="v">14:00 · Completo</span></div>
+        <div class="row"><span class="dot soft"></span><span class="t">Principal · Valentina Ruiz</span><span class="v">16:00 · Express</span></div>
+        <div class="row"><span class="dot soft"></span><span class="t">Norte · cupo libre</span><span class="v">17:00</span></div>
+        <div style="margin-top:14px;font-size:12.5px;color:var(--on-petrol-soft)">Cada reserva reserva cupo por sucursal y horario — sin dobles agendas.</div>
+      </article>
+
+      <!-- 2 · utilidad -->
+      <article data-ui class="panel" data-panel="2">
+        <div class="pTop"><span class="pTitle">Utilidad de la semana</span><span class="pChip">21–27 nov</span></div>
+        <div class="kpis">
+          <div class="kpi"><b>$1.275.000</b><span>Ingresos</span></div>
+          <div class="kpi"><b>$1.115.000</b><span>Gastos</span></div>
+          <div class="kpi good" style="grid-column:1/-1"><b>+ $160.000</b><span>Utilidad real · ingresos − gastos</span></div>
+        </div>
+        <div class="bars" aria-hidden="true">
+          <i style="height:38%"></i><i style="height:52%"></i><i style="height:44%"></i>
+          <i style="height:61%"></i><i style="height:49%"></i><i class="hi" style="height:78%"></i><i style="height:34%"></i>
+        </div>
+        <div class="barsx"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+      </article>
+
+      <!-- 3 · inventario -->
+      <article data-ui class="panel" data-panel="3">
+        <div class="pTop"><span class="pTitle">Inventario · insumos</span><span class="pChip">recetas</span></div>
+        <div class="row"><span class="t">Shampoo concentrado</span><span class="v">16.8 L</span></div>
+        <div class="meter"><i style="width:84%"></i></div>
+        <div class="row"><span class="t">Cera líquida</span><span class="v">7.2 L</span></div>
+        <div class="meter"><i style="width:72%"></i></div>
+        <div class="row"><span class="t">Microfibras</span><span class="v" style="color:#E7A24E">9 · bajo</span></div>
+        <div class="meter"><i class="low" style="width:22%"></i></div>
+        <div style="margin-top:14px;font-size:12.5px;color:var(--on-petrol-soft)">Cada lavado descuenta su insumo. Te avisa antes de quedarte sin stock.</div>
+      </article>
+
+      <!-- 4 · clientes -->
+      <article data-ui class="panel" data-panel="4">
+        <div class="pTop"><span class="pTitle">Clientes</span><span class="pChip">CRM</span></div>
+        <div class="row"><span class="dot"></span><span class="t">Laura Pérez · 6 visitas</span><span class="v">frecuente</span></div>
+        <div class="row"><span class="dot"></span><span class="t">Juan Martínez · 4 visitas</span><span class="v">frecuente</span></div>
+        <div class="row"><span class="dot amber"></span><span class="t">Sofía Ramírez · hace 40 días</span><span class="v">por volver</span></div>
+        <div class="row"><span class="dot soft"></span><span class="t">Andrés Gómez · nuevo</span><span class="v">1ª visita</span></div>
+        <div style="margin-top:14px;font-size:12.5px;color:var(--on-petrol-soft)">Sabes quién vuelve, cuánto gasta y a quién le toca regresar.</div>
+      </article>
+
+      <!-- 5 · promos -->
+      <article data-ui class="panel" data-panel="5">
+        <div class="pTop"><span class="pTitle">Promociones</span><span class="pChip">activas</span></div>
+        <div class="row"><span class="dot"></span><span class="t">Martes de Brillo · 20%</span><span class="v">horario</span></div>
+        <div class="row"><span class="dot"></span><span class="t">Cupón BIENVENIDO · 15%</span><span class="v">212 usos</span></div>
+        <div class="row"><span class="dot amber"></span><span class="t">Happy Hour · −$5.000</span><span class="v">L·X·V 2–5pm</span></div>
+        <div style="margin-top:14px;font-size:12.5px;color:var(--on-petrol-soft)">Llenas las horas flojas con descuentos que se aplican solos.</div>
+      </article>
+
+    </div>
+    <h1 class="mark" id="mark"><em>lavadero</em></h1>
+  </div>
+
+  <!-- Scrolling reading column -->
+  <div class="column">
+    <div class="wrap">
+
+      <header class="heroText">
+        <p class="lead">Tu lavadero, bajo control — aunque no estés ahí.</p>
+        <p class="sub">El panel mira el negocio por ti: agenda, equipo, inventario y la utilidad real, en tiempo real desde cualquier navegador.</p>
+        <div class="cta-row">
+          <a class="btn" href="https://marlon-trujillo-jaramillo.github.io/lavadero-demo/" target="_blank" rel="noopener">Abrir el panel en vivo →</a>
+          <a class="btn ghost" href="#resuelve">Ver qué resuelve</a>
+        </div>
+        <p class="note">Entra sin registro, con datos de ejemplo de un mes de operación.</p>
+      </header>
+
+      <section id="resuelve" class="section-head" data-panel="0">
+        <h2 class="rise">Todo tu lavadero, en un panel.</h2>
+      </section>
+
+      <section class="feature" data-panel="1" aria-labelledby="f-agenda">
+        <h2 id="f-agenda" class="rise">La agenda del día, por sucursal.</h2>
+        <p class="rise">Cada reserva toma su <span class="hl">cupo por sucursal y horario</span>, así que nunca hay dos autos citados en el mismo puesto. Tu equipo abre el día y sabe exactamente qué sigue.</p>
+      </section>
+
+      <section class="feature" data-panel="2" aria-labelledby="f-util">
+        <h2 id="f-util" class="rise">No cuánto entró: cuánto ganaste.</h2>
+        <p class="rise">El panel resta los gastos (arriendo, nómina, insumos, servicios) de los ingresos y te muestra la <span class="hl">utilidad real</span> del periodo. Esta semana: <span class="amount">+$160.000</span> sobre $1.275.000 de ventas.</p>
+      </section>
+
+      <section class="feature" data-panel="3" aria-labelledby="f-inv">
+        <h2 id="f-inv" class="rise">Cada lavado descuenta su insumo.</h2>
+        <p class="rise">Defines la receta de cada servicio una vez; al completar un lavado, el shampoo, la cera y las microfibras <span class="hl">bajan del stock automáticamente</span>. Y te avisa antes de que se acaben.</p>
+      </section>
+
+      <section class="feature" data-panel="4" aria-labelledby="f-crm">
+        <h2 id="f-crm" class="rise">Sabes quién vuelve — y quién no.</h2>
+        <p class="rise">Cada cliente trae su historial, su gasto y su vehículo. El panel marca a los <span class="hl">frecuentes</span> y a los que llevan rato sin venir, para que los recuperes antes de perderlos.</p>
+      </section>
+
+      <section class="feature" data-panel="5" aria-labelledby="f-promo">
+        <h2 id="f-promo" class="rise">Llena las horas flojas.</h2>
+        <p class="rise">Cupones por código y precios por horario que <span class="hl">se aplican solos</span> en las franjas de baja demanda. Tú pones la regla; el panel cobra el precio correcto.</p>
+      </section>
+
+      <section id="como" class="section-head" data-panel="0">
+        <h2 class="rise">De la libreta al control, en una tarde.</h2>
+        <div class="steps">
+          <div class="step rise"><h3>Registra tu lavadero</h3><p>Creas tu cuenta, tus sucursales y tus servicios con precios. Sin instalar nada.</p></div>
+          <div class="step rise"><h3>Opera el día a día</h3><p>Tu equipo agenda, cobra y completa lavados desde el celular o el navegador.</p></div>
+          <div class="step rise"><h3>Lee tus resultados</h3><p>Cada noche el panel te dice qué vendiste, qué ganaste y qué se está acabando.</p></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div><!-- /shell -->
+
+  <!-- Closing band, full width -->
+  <section class="close">
+    <div class="inner">
+      <div class="closeText">
+        <h2 class="rise">Míralo antes de decidir.</h2>
+        <p class="rise">El panel está en vivo, con datos de ejemplo de un mes real de operación. Entra, muévete por la agenda, los reportes y el inventario.</p>
+        <div class="cta-row rise">
+          <a class="btn" href="https://marlon-trujillo-jaramillo.github.io/lavadero-demo/" target="_blank" rel="noopener">Abrir el panel de prueba →</a>
+        </div>
+        <p class="creds rise">Credenciales ya cargadas · <code>demo</code> · <code>demo@lavadero.app</code> · <code>LavaderoDemo2026</code></p>
+      </div>
+      <article data-ui class="panel on closePanel">
+        <div class="pTop"><span class="pTitle">Utilidad de la semana</span><span class="pChip">en vivo</span></div>
+        <div class="kpis">
+          <div class="kpi"><b>$1.275.000</b><span>Ingresos</span></div>
+          <div class="kpi"><b>$1.115.000</b><span>Gastos</span></div>
+          <div class="kpi good" style="grid-column:1/-1"><b>+ $160.000</b><span>Utilidad real</span></div>
+        </div>
+        <div class="bars" aria-hidden="true">
+          <i style="height:38%"></i><i style="height:52%"></i><i style="height:44%"></i>
+          <i style="height:61%"></i><i style="height:49%"></i><i class="hi" style="height:78%"></i><i style="height:34%"></i>
+        </div>
+        <div class="barsx"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+      </article>
+    </div>
+  </section>
+
+  <footer>
+    <div class="fmark" aria-hidden="true"><em>lavadero</em></div>
+    <div class="fbar">
+      <span>Software para lavaderos de autos · Colombia</span>
+      <a href="mailto:tj.marlon0605@gmail.com">tj.marlon0605@gmail.com</a>
+    </div>
+  </footer>
+
+<script>
+(function(){
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 1 · Crossfade the fixed panel to match the section in view
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.panel'));
+  var current = 0;
+  function show(i){
+    if(i===current || !panels[i]) return;
+    panels[current].classList.remove('on');
+    panels[i].classList.add('on');
+    current = i;
+  }
+  var sections = document.querySelectorAll('[data-panel]');
+  var secObs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ show(parseInt(e.target.getAttribute('data-panel'),10)||0); }
+    });
+  }, {rootMargin:'-45% 0px -45% 0px', threshold:0});
+  sections.forEach(function(s){ secObs.observe(s); });
+
+  // 2 · Staggered entrances for section parts
+  var risers = document.querySelectorAll('.rise');
+  if(reduce){ risers.forEach(function(r){ r.classList.add('in'); }); }
+  else {
+    var riseObs = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          var parent = e.target.parentElement;
+          var sibs = Array.prototype.slice.call(parent.querySelectorAll('.rise'));
+          var idx = Math.max(0, sibs.indexOf(e.target));
+          e.target.style.transitionDelay = (idx*75)+'ms';
+          e.target.classList.add('in');
+          riseObs.unobserve(e.target);
+        }
+      });
+    }, {rootMargin:'0px 0px -12% 0px', threshold:0.1});
+    risers.forEach(function(r){ riseObs.observe(r); });
+  }
+
+  // 3 · Signature: the giant wordmark grows slightly with scroll (heavy monument)
+  var mark = document.getElementById('mark');
+  if(mark && !reduce){
+    var ticking=false;
+    function onScroll(){
+      if(ticking) return; ticking=true;
+      requestAnimationFrame(function(){
+        var y = window.scrollY||0;
+        var doc = Math.max(1, document.body.scrollHeight - innerHeight);
+        var p = Math.min(1, y/doc);
+        mark.style.transform = 'scale(' + (0.94 + p*0.06).toFixed(4) + ')';
+        ticking=false;
+      });
+    }
+    addEventListener('scroll', onScroll, {passive:true}); onScroll();
+  }
+})();
+</script>
+</body>
+</html>
