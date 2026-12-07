@@ -52,8 +52,8 @@
   .nav{position:absolute;top:0;right:0;left:47%;display:flex;gap:28px;align-items:center;
     justify-content:flex-end;padding:28px var(--gutter);z-index:40;font-family:var(--ui-font);
     font-size:15px}
-  .nav a{text-decoration:none;color:var(--ink-soft)}
-  .nav a:hover{color:var(--ink)}
+  .nav a{text-decoration:none;color:var(--on-petrol-soft)}
+  .nav a:hover{color:var(--on-petrol)}
   .nav .links{display:contents}
   .nav .go{color:var(--petrol);background:var(--aqua);padding:9px 16px;border-radius:999px;font-weight:600}
   .nav .go:hover{background:var(--ocean);color:#fff}
@@ -161,7 +161,7 @@
   footer a:hover{color:var(--on-petrol)}
 
   /* ── El túnel (spec 028): el carro cruza el túnel con el scroll y el panel anota cada fase ── */
-  .tunel{grid-column:1 / -1;height:420vh;position:relative;background:var(--petrol)}
+  .tunel{height:380vh;position:relative;background:var(--petrol)}
   .t-escena{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--petrol)}
   #t-lienzo{position:absolute;inset:0;width:100%;height:100%}
   .t-velo{position:absolute;inset:0;pointer-events:none;
@@ -177,6 +177,7 @@
   .t-eventos li{display:flex;gap:10px;align-items:baseline;padding:10px 14px;border-radius:8px;background:var(--petrol-2);
     border:1px solid var(--petrol-line);opacity:0;transform:translateY(10px);transition:opacity .45s ease,transform .45s ease}
   .t-eventos li.on{opacity:1;transform:none}
+  .t-pista{margin-top:18px;font-family:var(--ui-font);font-size:var(--step-small);color:var(--on-petrol-soft)}
   .t-eventos li span{flex:0 0 auto;font-size:12px;font-weight:600;color:var(--petrol);background:var(--aqua);padding:2px 8px;border-radius:999px}
   @media (max-width:899px){.t-eventos li.viejo,.t-eventos li:not(.on){display:none}}
   @media (min-width:900px){
@@ -190,6 +191,7 @@
     .shell{display:block}
     .nav{position:sticky;left:auto;right:auto;top:0;width:100%;background:var(--paper);padding:14px var(--gutter)}
     .nav .links{display:none}
+    .t-pista{display:none}
     .stage{height:52svh;position:relative}
     .panels{width:calc(100% - 40px);max-width:420px;max-height:34svh;margin-top:2vh}
     .mark{font-size:23.5vw;bottom:10px;padding-left:16px}
@@ -207,6 +209,7 @@
     .tunel{height:auto}
     .t-escena{position:relative}
     .t-eventos li{opacity:1;transform:none;transition:none}
+    .t-pista{display:none}
   }
   @media (prefers-reduced-motion:reduce) and (max-width:899px){
     .t-escena{height:auto;min-height:100svh}
@@ -225,6 +228,26 @@
 </nav>
 
 <main>
+  <!-- El túnel (spec 028): lo primero que se ve; el carro se lava con el scroll y el panel anota cada fase -->
+  <section class="tunel" id="tunel" aria-labelledby="tunel-t">
+    <div class="t-escena" id="t-escena">
+      <canvas id="t-lienzo" aria-hidden="true"></canvas>
+      <div class="t-velo" aria-hidden="true"></div>
+      <div class="t-texto">
+        <p class="fnum">Lavadero · software para lavaderos de autos</p>
+        <h2 id="tunel-t">El carro pasa por el túnel. <em>El panel</em> anota todo.</h2>
+        <p class="t-fase" aria-hidden="true">Fase: <b id="t-fase">Espuma</b></p>
+        <ol class="t-eventos" id="t-eventos">
+          <li data-cap="0"><span>Agenda</span>El Mazda rojo de Juan Martínez entra a su cupo de las 10:00.</li>
+          <li data-cap="1"><span>Utilidad</span>Lavado completo cobrado: +$45.000 a la utilidad de hoy.</li>
+          <li data-cap="2"><span>Inventario</span>Bajan 0,3 L de shampoo y 2 microfibras. Quedan 7: el panel avisa.</li>
+          <li data-cap="3"><span>Clientes</span>Juan va en su 5.ª visita: queda marcado como frecuente.</li>
+        </ol>
+        <p class="t-pista" aria-hidden="true">Baja para lavar el carro ↓</p>
+      </div>
+    </div>
+  </section>
+
 <div class="shell">
 
   <!-- Fixed stage: the product panel, crossfading to match each section -->
@@ -364,24 +387,6 @@
   </div>
 </div><!-- /shell -->
 
-  <!-- El túnel (spec 028): el carro se lava con el scroll y el panel anota cada fase -->
-  <section class="tunel" id="tunel" aria-labelledby="tunel-t">
-    <div class="t-escena" id="t-escena">
-      <canvas id="t-lienzo" aria-hidden="true"></canvas>
-      <div class="t-velo" aria-hidden="true"></div>
-      <div class="t-texto">
-        <p class="fnum">Un lavado, de punta a punta</p>
-        <h2 id="tunel-t">El carro pasa por el túnel. <em>El panel</em> anota todo.</h2>
-        <p class="t-fase" aria-hidden="true">Fase: <b id="t-fase">Espuma</b></p>
-        <ol class="t-eventos" id="t-eventos">
-          <li data-cap="0"><span>Agenda</span>El Mazda rojo de Juan Martínez entra a su cupo de las 10:00.</li>
-          <li data-cap="1"><span>Utilidad</span>Lavado completo cobrado: +$45.000 a la utilidad de hoy.</li>
-          <li data-cap="2"><span>Inventario</span>Bajan 0,3 L de shampoo y 2 microfibras. Quedan 7: el panel avisa.</li>
-          <li data-cap="3"><span>Clientes</span>Juan va en su 5.ª visita: queda marcado como frecuente.</li>
-        </ol>
-      </div>
-    </div>
-  </section>
 
   <!-- Closing band, full width -->
   <section class="close">
@@ -481,6 +486,7 @@
   if(tEsc && window.EscenaTunel){
     var tSec = document.getElementById('tunel');
     var tFase = document.getElementById('t-fase');
+    var tPista = document.querySelector('.t-pista');
     var tEv = Array.prototype.slice.call(document.querySelectorAll('#t-eventos li'));
     var nombres = ['Espuma','Enjuague a presión','Secado con microfibra','Brillo final'];
     var tunel = EscenaTunel.montarTunel({
@@ -490,6 +496,7 @@
       alCambiar: function(p){
         var cap = EscenaTunel.capituloDe(p);
         tFase.textContent = nombres[cap];
+        tPista.style.visibility = p > 0.03 ? 'hidden' : 'visible';
         tEv.forEach(function(li){
           var k = Number(li.getAttribute('data-cap'));
           li.classList.toggle('on', reduce || k <= cap);
