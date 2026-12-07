@@ -6,7 +6,7 @@
 :HL["/lavadero-site/_next/static/media/PlusJakartaSans_Medium-s.p.0t8dzwivz-vi3.ttf","font",{"crossOrigin":"","type":"font/ttf"}]
 :HL["/lavadero-site/_next/static/media/PlusJakartaSans_Regular-s.p.1amftdhvv59tn.ttf","font",{"crossOrigin":"","type":"font/ttf"}]
 :HL["/lavadero-site/_next/static/media/PlusJakartaSans_SemiBold-s.p.2qc8zi-k_yfx1.ttf","font",{"crossOrigin":"","type":"font/ttf"}]
-:HL["/lavadero-site/_next/static/chunks/3cadcb3kcbm_i.css","style"]
+:HL["/lavadero-site/_next/static/chunks/3gyw_-mgrwbiz.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":{"n":"slug","t":"d","k":"autolavado-el-sol-demo","s":["fuentes"]},"h":131168,"c":"$Q2"}]]
-0:{"b":"IkBgqNvwRsv9IT_ZIeOOQ","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
+0:{"b":"n-szG_XnPG5dmg8y3TWqw","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
